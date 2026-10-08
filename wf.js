@@ -1,6 +1,17 @@
 /* Oriole Webflow site JS — served via GitHub Pages (bertiebottslindal.github.io/oriole/wf.js).
    Loaded via a plain <script> tag in Webflow Site settings > Custom code > Footer (no SRI since
    2026-08-19 — updates ship on git push alone). Do not delete — load-bearing for the Webflow site.
+   v1.28.0 (2026-10-08, Roberta) — TOUR PICKER ON EVERY LEAD FORM.
+   The picker that only the /half-day and /full-day forms had (built by those pages' own embed)
+   now lives here and is drawn on all seven lead forms: Home, Toddler, Junior, Senior, Summer
+   Camp, Half Day, Full Day. Times are 9:00 am and 11:30 am (an afternoon slot was considered
+   and dropped the same day); up to three picks; next ten open weekdays, skipping the 2026/27
+   closures. It posts as "Tour Preferences"
+   (the bridge already appends " | Tour: …" to the Leads note for ANY form that carries the
+   field, so nothing changes sheet-side). On the two pages that already have the block, the
+   grid is rebuilt here so there is one copy of the picker code, not two. Optional:
+   a lead is never blocked for not picking a time. The thank-you page says "we'll confirm one
+   of the mornings you picked" only when a morning was actually picked (tour=1).
    v1.27.0 (2026-09-15, Roberta) — /half-day + /full-day ad landing pages. Two new lead forms
    ("Half Day Lead Form", "Full Day Lead Form") get their Child Age option lists, their own
    thank-you topics (halfday / fullday: "a board member will confirm one of your three mornings"),
@@ -458,7 +469,22 @@
     '.on-sd-q{margin-top:8px}' +
     '.on-sd-qb{font-family:Inter,Arial,sans-serif;font-size:.78rem;font-weight:600;color:#46760A;background:#F6FAEF;border:1px solid #DCE9C7;'
       + 'border-radius:999px;padding:6px 12px;cursor:pointer;line-height:1}' +
-    '.on-sd-qb:hover{background:#EEF4E2;border-color:#5B990A}';
+    '.on-sd-qb:hover{background:#EEF4E2;border-color:#5B990A}' +
+    // tour picker (v1.28.0) — same rules the /half-day + /full-day page CSS already carries
+    '.on7l-tour{margin:2px 0 18px}' +
+    '.on7l-tour-lab{font-family:Gabarito,sans-serif;font-weight:700;font-size:15px;color:#221F2B;margin-bottom:6px}' +
+    '.on7l-tour-hint{font-size:13.5px;color:#6E6A7A;margin:0 0 12px;line-height:1.45}' +
+    '.on7l-tour-wk{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px}' +
+    '.on7l-tour-d{background:#FBF7EF;border:1px solid #E7E2D6;border-radius:14px;padding:8px 6px 8px;text-align:center}' +
+    '.on7l-tour-dn{font-family:Gabarito,sans-serif;font-weight:700;font-size:13px;color:#221F2B;line-height:1.2}' +
+    '.on7l-tour-dd{font-size:11.5px;color:#6E6A7A;margin-bottom:6px}' +
+    '.on7l-tour-t{display:block;width:100%;border:1.5px solid #D9D3E6;background:#FFF;border-radius:99px;font-family:Gabarito,sans-serif;font-weight:700;font-size:12.5px;padding:6px 0;margin-top:5px;cursor:pointer;color:#4B4757}' +
+    '.on7l-tour-t.on{background:#6C5CA8;border-color:#6C5CA8;color:#FFF}' +
+    '.on7l-tour-t:disabled{opacity:.35;cursor:default}' +
+    '.on7l-tour-sum{margin-top:10px}.on7l-tour-sum input{background:#F4F1EA}' +
+    '.on7l-tour-cnt{font-size:12.5px;color:#6E6A7A;margin-top:6px}' +
+    '@media (max-width:900px){.on7l-tour-wk{gap:5px}.on7l-tour-t{font-size:11px}}' +
+    '@media (max-width:560px){.on7l-tour-wk{gap:4px}.on7l-tour-d{padding:6px 3px 6px;border-radius:10px}.on7l-tour-dn{font-size:12px}.on7l-tour-dd{font-size:10.5px}.on7l-tour-t{font-size:10.5px;padding:5px 0}}';
   var st = document.createElement('style');
   st.textContent = css;
   document.head.appendChild(st);
@@ -967,7 +993,9 @@
         // ⚠️ PARAM ORDER IS LOAD-BEARING. Putting form=lead first re-arms School Lead silently.
         var ageEl = (fEl || document).querySelector('[name="Child Age"]');
         var early = /Under 18 months/i.test(ageEl ? (ageEl.value || '') : '');
-        q = (early ? 'age=early&' : '') + 'form=lead&topic=' + topic +
+        var tourEl = (fEl || document).querySelector('input[name="Tour Preferences"]');
+        var tourPicked = !!(tourEl && (tourEl.value || '').trim());
+        q = (early ? 'age=early&' : '') + 'form=lead&topic=' + topic + (tourPicked ? '&tour=1' : '') +
           (ON_LAST_EVID ? '&eid=' + encodeURIComponent(ON_LAST_EVID) : '');
       } else if (fname === 'Application 2026-2027') {
         var _cf = document.querySelector('[name="Child First Name"]');
@@ -1205,6 +1233,82 @@
         if (/N\/A/i.test(el.getAttribute('placeholder') || '')) el.setAttribute('placeholder', 'Full name');
       });
     } catch (e) { }
+
+    // ---- tour picker on every lead form (v1.28.0, Roberta 2026-10-08) ----
+    // Two times a day (9:00 drop-off, 11:30 just before pickup), up to three picks across the
+    // next ten open weekdays. Optional on purpose: the hidden summary
+    // input is never required, so a parent who just wants to ask a question is not blocked.
+    // Closures come from the 2026/27 school calendar (same list as the /half-day page embed).
+    (function () {
+      var TIMES = ['9:00 am', '11:30 am'], MAX = 3;
+      var LABEL = 'Pick up to three mornings that could work for a tour';
+      var HINT = 'Tap up to three. Tours run at 9:00 am (drop-off) or 11:30 am (just before pickup), and a member of our parent board confirms one by email.';
+      var closed = ['2026-10-12', '2026-11-24', '2026-11-25', '2026-12-11', '2027-02-15', '2027-03-26', '2027-03-29', '2027-04-13', '2027-04-15', '2027-05-14', '2027-05-24'];
+      var ranges = [['2026-12-17', '2027-01-03'], ['2027-03-15', '2027-03-19'], ['2027-06-17', '2027-09-12']];
+      var days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      var mons = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      function iso(dt) { var m = dt.getMonth() + 1, dd = dt.getDate(); return dt.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd; }
+      function isClosed(dt) { var k = iso(dt); if (closed.indexOf(k) > -1) return true; for (var r = 0; r < ranges.length; r++) { if (k >= ranges[r][0] && k <= ranges[r][1]) return true; } return false; }
+      function lab(dt, t) { return days[dt.getDay()] + ' ' + dt.getDate() + ' ' + mons[dt.getMonth()] + ', ' + t; }
+      var list = [], d = new Date(), guard = 0; d.setHours(12, 0, 0, 0);
+      while (list.length < 10 && guard < 120) { guard++; d.setDate(d.getDate() + 1); if (d.getDay() >= 1 && d.getDay() <= 5 && !isClosed(d)) list.push(new Date(d)); }
+      function el(tag, cls, txt) { var n = document.createElement(tag); if (cls) n.className = cls; if (txt) n.textContent = txt; return n; }
+      document.querySelectorAll('form').forEach(function (f) {
+        if (!/Lead Form$/.test(f.getAttribute('data-name') || '')) return;
+        var block = f.querySelector('.on7l-tour'), wrap, out, cnt;
+        if (block) {
+          // /half-day + /full-day: the page embed drew its own grid already — redraw it here
+          wrap = block.querySelector('#on7l-tour, .on7l-tour-grid');
+          out = block.querySelector('input[name="Tour Preferences"]');
+          cnt = block.querySelector('.on7l-tour-cnt');
+          var l0 = block.querySelector('.on7l-tour-lab'); if (l0) l0.textContent = LABEL;
+          var h0 = block.querySelector('.on7l-tour-hint'); if (h0) h0.textContent = HINT;
+          if (wrap) wrap.innerHTML = '';
+        } else {
+          block = el('div', 'on7l-tour');
+          block.appendChild(el('div', 'on7l-tour-lab', LABEL));
+          block.appendChild(el('p', 'on7l-tour-hint', HINT));
+          wrap = el('div', 'on7l-tour-grid'); block.appendChild(wrap);
+          var sum = el('div', 'on7l-tour-sum on7-ffield');
+          out = document.createElement('input'); out.type = 'text'; out.name = 'Tour Preferences';
+          out.setAttribute('data-name', 'Tour Preferences'); out.className = 'on7-finput w-input';
+          sum.appendChild(out); block.appendChild(sum);
+          cnt = el('div', 'on7l-tour-cnt'); block.appendChild(cnt);
+          var msg = f.querySelector('textarea[name="Message"]');
+          var host = msg ? msg.closest('.on7-ffield') : null;
+          if (host && host.parentNode === f) f.insertBefore(block, host); else insertAboveSubmit(f, block);
+        }
+        if (!wrap || !out) return;
+        out.readOnly = true; out.required = false; out.removeAttribute('required');
+        out.setAttribute('placeholder', 'Your chosen mornings appear here'); out.setAttribute('autocomplete', 'off');
+        var picked = [];
+        function paint() {
+          var bs = wrap.querySelectorAll('button');
+          for (var i = 0; i < bs.length; i++) { var b = bs[i]; var on = picked.indexOf(b.getAttribute('data-k')) > -1; b.className = 'on7l-tour-t' + (on ? ' on' : ''); b.disabled = (!on && picked.length >= MAX); }
+          out.value = picked.join(' \u00b7 ');
+          if (cnt) cnt.textContent = picked.length ? (picked.length + ' of ' + MAX + ' chosen') : ('Choose up to ' + MAX);
+        }
+        var wk = null;
+        for (var i = 0; i < list.length; i++) {
+          if (i % 5 === 0) { wk = el('div', 'on7l-tour-wk'); wrap.appendChild(wk); }
+          var dt = list[i], c = el('div', 'on7l-tour-d');
+          c.appendChild(el('div', 'on7l-tour-dn', days[dt.getDay()]));
+          c.appendChild(el('div', 'on7l-tour-dd', dt.getDate() + ' ' + mons[dt.getMonth()]));
+          for (var t = 0; t < TIMES.length; t++) {
+            var b = document.createElement('button'); b.type = 'button'; b.className = 'on7l-tour-t'; b.textContent = TIMES[t];
+            b.setAttribute('data-k', lab(dt, TIMES[t]));
+            b.addEventListener('click', function (ev) {
+              var k = ev.currentTarget.getAttribute('data-k'), ix = picked.indexOf(k);
+              if (ix > -1) picked.splice(ix, 1); else if (picked.length < MAX) picked.push(k);
+              paint(); out.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            c.appendChild(b);
+          }
+          wk.appendChild(c);
+        }
+        paint();
+      });
+    })();
 
     // ---- required CWELCC acknowledgement on every lead form (Roberta, 2026-08-20) ----
     // Ad traffic will be sent at these forms, so the acknowledgement gates the lead rather
@@ -1935,15 +2039,13 @@
         },
         halfday: {
           card: 'What happens next',
-          items: ['A member of our parent board will email you to confirm one of the three mornings you picked.',
-            'Tours run at 9:00 (drop-off) or 11:30 (just before pickup), so you see the room as it really is.',
+          items: ['Tours run at 9:00 (drop-off) or 11:30 (just before pickup), so you see the room as it really is.',
             'Junior and Senior mornings run 9:00\u201312:00, two to five mornings a week.'],
           btn: ['/half-day', 'Back to the half-day page']
         },
         fullday: {
           card: 'What happens next',
-          items: ['A member of our parent board will email you to confirm one of the three mornings you picked.',
-            'Tours run at 9:00 (drop-off) or 11:30 (just before pickup), and include the afternoon room.',
+          items: ['Tours run at 9:00 (drop-off) or 11:30 (just before pickup), and include the afternoon room.',
             'The full day runs 9:00\u20132:45, Monday to Friday, for ages 2.5 to 5.'],
           btn: ['/full-day', 'Back to the full-day page']
         },
@@ -1974,11 +2076,15 @@
         setBtn2('/how-to-enrol', 'Start an early application');
       } else if (tForm === 'lead') {
         var tp = TLDR[tqp.get('topic')];
+        // v1.28.0: tour=1 means the form carried at least one picked tour morning
+        var tourPicked = tqp.get('tour') === '1';
         if (tHead) tHead.textContent = 'Thanks — your message is on its way!';
-        if (tSub) tSub.textContent = 'Heather, our Head of School, will be in touch to arrange a tour.';
+        if (tSub) tSub.textContent = tourPicked
+          ? 'A member of our parent board will email you to confirm one of the mornings you picked.'
+          : 'Heather, our Head of School, will be in touch to arrange a tour.';
         if (tp) {
           if (tCard) tCard.textContent = tp.card;
-          setList(tp.items);
+          setList(tourPicked ? ['We will confirm one of the mornings you picked by email, usually within a day or two.'].concat(tp.items) : tp.items);
           if (tNote) tNote.innerHTML = FEE_LINE;
           setBtn(tp.btn[0], tp.btn[1]);
           setBtn2('/how-to-enrol', 'Ready now? Start an application');
