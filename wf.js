@@ -1,6 +1,7 @@
 /* Oriole Webflow site JS — served via GitHub Pages (bertiebottslindal.github.io/oriole/wf.js).
    Loaded via a plain <script> tag in Webflow Site settings > Custom code > Footer (no SRI since
    2026-08-19 — updates ship on git push alone). Do not delete — load-bearing for the Webflow site.
+   v1.28.2 (2026-10-14, Roberta) — Toddler option on the Half Day form: "(2 spaces left)" (two Toddler seats open).
    v1.28.1 (2026-10-08, Roberta) — Half Day form: the Toddler age option no longer says "waitlist";
    it reads "18 months – 2.5 years (1 space left)". The /half-day + /full-day FAQ sentence was
    changed in Webflow the same day ("which has 1 space left").
@@ -681,7 +682,7 @@
       'Child Age|Summer Camp Lead Form': ['Select an age', '2 years', '3 years', '4 years', '5 years'],
       // v1.27.0: the two ad landing pages (/half-day, /full-day). Values reuse the existing age
       // strings so the workbook's Child Age column stays consistent; labels name the class.
-      'Child Age|Half Day Lead Form': ['Select an age', '18 months \u2013 2.5 years (1 space left)', '2.6 \u2013 3 years', '3 \u2013 5 years'],
+      'Child Age|Half Day Lead Form': ['Select an age', '18 months \u2013 2.5 years (2 spaces left)', '2.6 \u2013 3 years', '3 \u2013 5 years'],
       'Child Age|Full Day Lead Form': ['Select an age', '2.6 \u2013 3 years', '3 \u2013 5 years'],
       'Gender': ['Select an option', 'Prefer not to say', 'Girl', 'Boy', 'Other'],
       'Class': ['Select a class', 'Toddler \u00b7 18 months \u2013 2.5 years', 'Junior Preschool \u00b7 2.6 \u2013 3 years', 'Senior Preschool \u00b7 3 \u2013 5 years'],
