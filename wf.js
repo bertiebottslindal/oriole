@@ -1,6 +1,9 @@
 /* Oriole Webflow site JS — served via GitHub Pages (bertiebottslindal.github.io/oriole/wf.js).
    Loaded via a plain <script> tag in Webflow Site settings > Custom code > Footer (no SRI since
    2026-08-19 — updates ship on git push alone). Do not delete — load-bearing for the Webflow site.
+   v1.29.0 (2026-12-02, Roberta) — 11:30 tour slot REMOVED from every form. The picker offers
+   9:00 am only (still up to three mornings); hint, the /half-day + /full-day hero line and the
+   thank-you "what happens next" lines no longer mention 11:30.
    v1.28.2 (2026-10-14, Roberta) — Toddler option on the Half Day form: "(2 spaces left)" (two Toddler seats open).
    v1.28.1 (2026-10-08, Roberta) — Half Day form: the Toddler age option no longer says "waitlist";
    it reads "18 months – 2.5 years (1 space left)". The /half-day + /full-day FAQ sentence was
@@ -8,7 +11,7 @@
    v1.28.0 (2026-10-08, Roberta) — TOUR PICKER ON EVERY LEAD FORM.
    The picker that only the /half-day and /full-day forms had (built by those pages' own embed)
    now lives here and is drawn on all seven lead forms: Home, Toddler, Junior, Senior, Summer
-   Camp, Half Day, Full Day. Times are 9:00 am and 11:30 am (an afternoon slot was considered
+   Camp, Half Day, Full Day. Times were 9:00 am and 11:30 am (11:30 dropped v1.29.0; an afternoon slot was considered
    and dropped the same day); up to three picks; next ten open weekdays, skipping the 2026/27
    closures. It posts as "Tour Preferences"
    (the bridge already appends " | Tour: …" to the Leads note for ANY form that carries the
@@ -1239,14 +1242,18 @@
     } catch (e) { }
 
     // ---- tour picker on every lead form (v1.28.0, Roberta 2026-10-08) ----
-    // Two times a day (9:00 drop-off, 11:30 just before pickup), up to three picks across the
+    // One time a day (9:00 drop-off; 11:30 removed v1.29.0), up to three picks across the
     // next ten open weekdays. Optional on purpose: the hidden summary
     // input is never required, so a parent who just wants to ask a question is not blocked.
     // Closures come from the 2026/27 school calendar (same list as the /half-day page embed).
     (function () {
-      var TIMES = ['9:00 am', '11:30 am'], MAX = 3;
+      var TIMES = ['9:00 am'], MAX = 3;  // 11:30 removed v1.29.0
       var LABEL = 'Pick up to three mornings that could work for a tour';
-      var HINT = 'Tap up to three. Tours run at 9:00 am (drop-off) or 11:30 am (just before pickup), and a member of our parent board confirms one by email.';
+      var HINT = 'Tap up to three. Tours start at 9:00 am drop-off, and a member of our parent board confirms one by email.';
+      // v1.29.0: the /half-day + /full-day hero line lives in a Webflow embed and still names 11:30 — rewrite it here
+      document.querySelectorAll('.on7l-formp').forEach(function (p) {
+        if (/11:30/.test(p.textContent)) p.textContent = p.textContent.replace(/, at 9:00 \(drop-off\) or 11:30 \(just before pickup\)/, ' for a tour at 9:00 drop-off');
+      });
       var closed = ['2026-10-12', '2026-11-24', '2026-11-25', '2026-12-11', '2027-02-15', '2027-03-26', '2027-03-29', '2027-04-13', '2027-04-15', '2027-05-14', '2027-05-24'];
       var ranges = [['2026-12-17', '2027-01-03'], ['2027-03-15', '2027-03-19'], ['2027-06-17', '2027-09-12']];
       var days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -2043,13 +2050,13 @@
         },
         halfday: {
           card: 'What happens next',
-          items: ['Tours run at 9:00 (drop-off) or 11:30 (just before pickup), so you see the room as it really is.',
+          items: ['Tours start at 9:00 drop-off, so you see the room as it really is.',
             'Junior and Senior mornings run 9:00\u201312:00, two to five mornings a week.'],
           btn: ['/half-day', 'Back to the half-day page']
         },
         fullday: {
           card: 'What happens next',
-          items: ['Tours run at 9:00 (drop-off) or 11:30 (just before pickup), and include the afternoon room.',
+          items: ['Tours start at 9:00 drop-off and include the afternoon room.',
             'The full day runs 9:00\u20132:45, Monday to Friday, for ages 2.5 to 5.'],
           btn: ['/full-day', 'Back to the full-day page']
         },
